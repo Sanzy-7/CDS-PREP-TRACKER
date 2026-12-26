@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1d2618"><link rel="apple-touch-icon" href="icon-192.png"><title>CDS Prep Tracker</title><link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#1d2618;--card:#2b3822;--ink:#f1ead2;--gold:#e0b341;--line:#55643f}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui}main{max-width:640px;margin:auto;padding:12px}
+header{text-align:center}h1{font:700 1.5rem Impact,sans-serif;letter-spacing:.12em;margin:4px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 0}button,input,select{font:inherit;padding:8px 12px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{cursor:pointer;white-space:nowrap}.on{background:var(--gold);color:#1d2618;font-weight:700}
+.row{background:var(--card);border-left:4px solid var(--gold);padding:10px;margin:8px 0}input{box-sizing:border-box;width:100%;margin:4px 0}input[type=checkbox]{width:auto}a{color:var(--gold)}footer{text-align:center;opacity:.6;padding:20px}
+body{background:radial-gradient(circle at top,#3d5030,#141a10 70%) fixed}.row{box-shadow:0 3px 10px #0006}#clock{font:700 3.5rem Impact,sans-serif;text-align:center;color:var(--gold)}
+</style></head><body><main><header><img src="icon.svg" width="88" alt=""><h1>CDS PREP TRACKER</h1><div id="stat"></div></header><nav id="nav"></nav><section id="view"></section><footer>Created by Sanzy</footer></main>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-auth-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ---- Fill these in ----
+const FIREBASE=null;            // paste your Firebase web config object
+const ADMIN="you@example.com";  // your email (also change in firestore.rules)
+const AI_URL="";                // your server endpoint; NEVER put an AI key in this file
+
+const $=id=>document.getElementById(id), day=(d=new Date())=>d.toLocaleDateString("en-CA");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let user=null,db=null,tab="Today",S;
+const fresh=()=>({xp:0,done:{},syl:{},tasks:[],mocks:[],notes:[],streak:0,last:""});
+const key=()=>"cds_"+(user?user.uid:"guest");
+function load(){try{S=Object.assign(fresh(),JSON.parse(localStorage.getItem(key())))}catch(e){S=fresh()}}
+function save(){try{localStorage.setItem(key(),JSON.stringify(S))}catch(e){}
+ if(db&&user){db.doc("users/"+user.uid).set({email:user.email,state:JSON.stringify(S)},{merge:true});db.doc("board/"+user.uid).set({name:user.email.split("@")[0],xp:S.xp})}}
+function award(id,xp){const k=day()+id;if(S.done[k])return;S.done[k]=1;S.xp+=xp;
+ if(S.last!==day()){const y=new Date();y.setDate(y.getDate()-1);S.streak=S.last===day(y)?S.streak+1:1;S.last=day()}save();draw()}
+
+const SYL={Maths:["Arithmetic","Algebra","Trigonometry","Geometry","Mensuration","Statistics"],English:["Reading comprehension","Error spotting","Sentence arrangement","Synonyms and antonyms","Fill in the blanks","Idioms and phrases"],GK:["Polity","Ancient and medieval history","Modern history","Geography","Economy","Physics","Chemistry","Biology","Defence and current affairs"]};
+const TIPS=["Attempt the sure questions first, then return to the doubtful ones.","A wrong answer costs one third of a mark's value, so skip blind guesses.","Revise each topic after 1 day, 7 days and 30 days.","Read an editorial daily and summarise it aloud in five lines. It builds English and SSB speaking.","Take one full timed mock a week and spend as long reviewing it as writing it.","For SSB, be honest and specific about your own life. Memorised answers show."];
+const QS=[["Which Article of the Constitution deals with the Right to Constitutional Remedies?",["19","21","32","44"],2,"Article 32 lets you go to the Supreme Court if a fundamental right is violated."],["Synonym of 'candid'",["Frank","Secretive","Rude","Shy"],0,"Candid means open and honest."],["SI unit of force",["Joule","Newton","Pascal","Watt"],1,"Force is measured in newtons."],["The Battle of Plassey was fought in",["1757","1764","1857","1526"],0,"Robert Clive's forces defeated Siraj-ud-Daulah in 1757."],["Choose the correct sentence",["He don't know.","He doesn't knows.","He doesn't know.","He not know."],2,"'Does not' is followed by the base verb."]];
+
+const box=(h)=>`<div class="row">${h}</div>`;
+const V={
+Today(){const n=Math.floor(Date.now()/864e5),all=Object.values(SYL).flat();
+ const t=[["study","Study "+all[n%all.length]+" for 45 minutes",30],["rev","Revise: "+all[(n+all.length-1)%all.length],20],["news","Read the news and note 5 points",15],["fit","Run or exercise for 20 minutes",15],...S.tasks.map((x,i)=>["own"+i,esc(x),10])];
+ const q=QS[n%QS.length];
+ return t.map(([id,l,x])=>box(`${l} (${x} XP) <button onclick="award('${id}',${x})">${S.done[day()+id]?"Done ✓":"Mark done"}</button>`)).join("")+
+ `<input id="nt" placeholder="Add your own daily task"><button onclick="if($('nt').value){S.tasks.push($('nt').value);save();draw()}">Add task</button><h3>Daily challenge</h3>`+box(q[0]+"<br>"+q[1].map((o,i)=>`<button onclick="ans(${i})">${o}</button> `).join("")+`<p id="why"></p>`)},
+Syllabus(){return Object.entries(SYL).map(([s,l])=>`<h3>${s}: ${l.filter(x=>S.syl[x]).length}/${l.length}</h3>`+l.map(x=>box(`<label><input type="checkbox" ${S.syl[x]?"checked":""} onchange="S.syl['${x}']=this.checked;save();draw()"> ${x}</label>`)).join("")).join("")},
+Mocks(){return `<input id="n" type="number" placeholder="Total questions"><input id="c" type="number" placeholder="Correct"><input id="w" type="number" placeholder="Wrong"><button onclick="mock()">Save mock score</button>`+S.mocks.map(m=>box(esc(m))).join("")+`<h3>Mistake notebook</h3><input id="m" placeholder="What went wrong, and the right answer"><button onclick="if($('m').value){S.notes.unshift($('m').value);save();draw()}">Save mistake</button>`+S.notes.map(m=>box(esc(m))).join("")},
+Papers(){return box(`Get previous papers from the official site: <a href="https://upsc.gov.in" target="_blank">upsc.gov.in</a>, under Examinations, then Previous Question Papers. IMA and OTA candidates share the English and GK papers. Solve one, then log your score in Mocks.`)},
+Strategy(){return TIPS.map(box).join("")},
+Ranks(){if(!db)return box(`You: ${S.xp} XP. The shared leaderboard starts once Firebase is set up.`);db.collection("board").orderBy("xp","desc").limit(50).get().then(r=>$("view").innerHTML=r.docs.map((d,i)=>box(`${i+1}. ${esc(d.data().name)}: ${+d.data().xp} XP`)).join(""));return "Loading"},
+"Ask AI"(){return `<input id="q" placeholder="Type your doubt"><button onclick="ask()">Ask</button><div id="a"></div>`},
+Admin(){db.collection("users").get().then(r=>$("view").innerHTML=`<h3>${r.size} members</h3>`+r.docs.map(d=>box(esc(d.data().email))).join(""));return "Loading"},
+Account(){if(!db)return box("Demo mode: progress is saved on this device only. Add your Firebase config to enable login.");return user?box(esc(user.email))+`<button onclick="firebase.auth().signOut()">Log out</button>`:`<input id="e" type="email" placeholder="Email"><input id="p" type="password" placeholder="Password (6+ characters)"><button onclick="login('signInWithEmailAndPassword')">Log in</button> <button onclick="login('createUserWithEmailAndPassword')">Create account</button>`}};
+function ans(i){const q=QS[Math.floor(Date.now()/864e5)%QS.length];if(i===q[2]){award("quiz",25);$("why").textContent="Correct. "+q[3]}else $("why").textContent="Not yet, try again."}
+function mock(){const n=+$("n").value,c=+$("c").value,w=+$("w").value;if(!(n>0&&c>=0&&w>=0&&c+w<=n))return alert("Check your numbers");S.mocks.unshift(`${day()}: ${((c-w/3)*100/n).toFixed(1)} / 100`);award("mock",50);save();draw()}
+function login(f){firebase.auth()[f]($("e").value,$("p").value).then(r=>{if(f[0]==="c")r.user.sendEmailVerification()}).catch(e=>alert(e.message))}
+async function ask(){const q=$("q").value;if(!AI_URL)return $("a").textContent="AI chat is not connected yet.";$("a").textContent="Thinking";try{const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({question:q})});$("a").textContent=(await r.json()).answer}catch(e){$("a").textContent="Could not reach the AI. Log in and try again."}}
+function draw(){$("stat").textContent=`${S.xp} XP, level ${1+Math.floor(S.xp/500)}, ${S.streak}-day streak`;
+ const t=Object.keys(V).filter(k=>k!=="Admin"||(db&&user&&user.email===ADMIN));
+ $("nav").innerHTML=t.map(k=>`<button class="${k===tab?"on":""}" onclick="tab='${k}';draw()">${k}</button>`).join("");$("view").innerHTML=V[tab]()}
+load();
+if(FIREBASE){firebase.initializeApp(FIREBASE);db=firebase.firestore();firebase.auth().onAuthStateChanged(async u=>{user=u;load();if(u){const d=await db.doc("users/"+u.uid).get();if(d.exists&&d.data().state)S=JSON.parse(d.data().state);save()}tab=u?"Today":"Account";draw()})}
+draw();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script><script src="extra.js"></script><script src="ui.js"></script><script src="quiz.js"></script><script src="final.js"></script></body></html>
