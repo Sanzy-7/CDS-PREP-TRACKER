@@ -13,8 +13,15 @@ body{background:radial-gradient(circle at top,#3d5030,#141a10 70%) fixed}.row{bo
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-firestore-compat.js"></script>
 <script>
 // ---- Fill these in ----
-const FIREBASE=null;            // paste your Firebase web config object
-const ADMIN="you@example.com";  // your email (also change in firestore.rules)
+const FIREBASE={
+  apiKey: "AIzaSyB_cP2m_L0z3lw2WVF9IQX096ewoFW11pA",
+  authDomain: "cds-prep-tracker.firebaseapp.com",
+  projectId: "cds-prep-tracker",
+  storageBucket: "cds-prep-tracker.firebasestorage.app",
+  messagingSenderId: "311090412533",
+  appId: "1:311090412533:web:2011a7d4f78ea22fc0bebc"
+};           // paste your Firebase web config object
+const ADMIN="sangamreagmy@gmail.com";  // your email (also change in firestore.rules)
 const AI_URL="";                // your server endpoint; NEVER put an AI key in this file
 
 const $=id=>document.getElementById(id), day=(d=new Date())=>d.toLocaleDateString("en-CA");
