@@ -15,7 +15,7 @@ let busy=false;async function amy(){const q=$("q").value.trim();if(!q||busy)retu
  else if(ai)a=(await ai(msg,{cache:false})).text;
  else if(!AI_URL)a="I'm not connected yet. The app owner needs to add the AI server link.";
  else if(!user)a="Please log in to chat with me.";
- else{const r=await fetch(AI_URL,{method:"POST",headers:{Authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({question:msg+(wantsNews?"\n\nSearch the web for the latest news and give headlines with dates and sources. "+news:"")})});a=(await r.json()).answer||"I couldn't answer that. Try again."}}catch(e){a="I couldn't answer just now. Try again in a moment."}
+ else{const r=await fetch(AI_URL,{method:"POST",headers:{Authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({question:msg+(wantsNews?"\n\nSearch the web for the latest news and give headlines with dates and sources. "+news:"")})});a=(await r.json()).answer||"I couldn't answer that. Try again."}}catch(e){a="Error: "+e.message}
  S.chat.push({t:a});S.chat=S.chat.slice(-20);busy=false;save();if(tab==="Ask AI")draw()}
 const tog=(k,l)=>`<label style="display:block"><input type="checkbox" ${S[k]?"checked":""} onchange="S.${k}=this.checked;prefs();save()"> ${l}</label>`;
 const oldSet=V.Settings;V.Settings=()=>oldSet()+box(tog("big","Larger text")+tog("calm","Turn off animations"))+box(`Daily study goal (hours)<input type="number" min="1" max="16" value="${S.goal||4}" onchange="S.goal=+this.value;save()">`)+`<button onclick="install()">Install app</button> <button onclick="backup()">Copy my backup</button><p id="how"></p>`;
