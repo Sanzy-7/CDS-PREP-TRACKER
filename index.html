@@ -67,6 +67,56 @@ draw();
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script><script src="extra.js"></script><script src="ui.js"></script><script src="quiz.js"></script><script src="final.js"></script></body></html>
 <script type="module">
+const SDK = "https://www.gstatic.com/firebasejs/12.4.0/";
+
+const { initializeApp } =
+  await import(SDK + "firebase-app.js");
+
+const {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider
+} = await import(SDK + "firebase-app-check.js");
+
+const {
+  getAI,
+  getGenerativeModel,
+  GoogleAIBackend
+} = await import(SDK + "firebase-ai.js");
+
+// Wait for Firebase AI to initialize
+window.aiReady = (async () => {
+
+  const app = initializeApp(FIREBASE, "amy");
+
+  // Keep your existing reCAPTCHA Enterprise site key here
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(
+      "6Legr1IuAAAAAMoRahcfiTZn2cuSSoRnDaO0u3ut"
+    ),
+    isTokenAutoRefreshEnabled: true
+  });
+
+  const service = getAI(app, {
+    backend: new GoogleAIBackend()
+  });
+
+  const model = getGenerativeModel(service, {
+    model: "gemini-3.8-flash"
+  });
+
+  // Make Amy accessible to final.js
+  window.ai = async (prompt) => {
+    const result = await model.generateContent(prompt);
+
+    return {
+      text: result.response.text()
+    };
+  };
+
+  console.log("Amy AI connected successfully!");
+
+})();
+</script>
 const V="https://www.gstatic.com/firebasejs/12.4.0/";
 const {initializeApp}=await import(V+"firebase-app.js");
 const {initializeAppCheck,ReCaptchaEnterpriseProvider}=await import(V+"firebase-app-check.js");
