@@ -30,3 +30,19 @@ document.head.insertAdjacentHTML("beforeend",`<style>.typing i{display:inline-bl
 V["Current Affairs"]=()=>{fetch("news.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{if(tab==="Current Affairs")$("view").innerHTML=box(`<b>${esc(j.date)}</b><br>Last updated ${esc(j.time||"")} · Source: PIB`)+j.items.map(n=>box(`<a target="_blank" rel="noopener" href="${esc(n.link)}">${esc(n.title)}</a>${n.time?"<br><small>"+esc(n.time)+"</small>":""}`)).join("")+`<button onclick="award('ca',20)">I read today's news</button>`}).catch(()=>{if(tab==="Current Affairs")$("view").innerHTML="Daily headlines appear after you deploy on GitHub and run the update."});return "Loading"};
 document.querySelector("footer").innerHTML="Created by Sanzy<br>Current affairs refreshes daily at 00:00 IST";
 import("./amy.js?v=2").catch(e=>alert("Amy file problem: "+e.message));
+{
+const U="https://www.gstatic.com/firebasejs/12.4.0/";
+let model;
+const load=async()=>{
+const {initializeApp}=await import(U+"firebase-app.js");
+const C=await import(U+"firebase-app-check.js");
+const A=await import(U+"firebase-ai.js");
+const app=initializeApp(FIREBASE,"amy2");
+C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider("PASTE_SITE_KEY"),isTokenAutoRefreshEnabled:true});
+return A.getGenerativeModel(A.getAI(app,{backend:new A.GoogleAIBackend()}),{model:"gemini-3.8-flash"});
+};
+aiReady.then(()=>{ai=async m=>{
+try{model=model||await load();return {text:(await model.generateContent(m)).response.text()}}
+catch(e){return {text:"Error: "+e.message}}
+}});
+}
