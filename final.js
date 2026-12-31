@@ -38,7 +38,7 @@ const {initializeApp}=await import(U+"firebase-app.js");
 const C=await import(U+"firebase-app-check.js");
 const A=await import(U+"firebase-ai.js");
 const app=initializeApp(FIREBASE,"amy2");
-C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider("PASTE_SITE_KEY"),isTokenAutoRefreshEnabled:true});
+C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider("6Legr1IuAAAAAMoRahcfiTZn2cuSSoRnDaO0u3ut"),isTokenAutoRefreshEnabled:true});
 return A.getGenerativeModel(A.getAI(app,{backend:new A.GoogleAIBackend()}),{model:"gemini-3.8-flash"});
 };
 aiReady.then(()=>{ai=async m=>{
